@@ -1,6 +1,6 @@
 {
   "name": "semantic-release-paymos",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-dependency TypeScript/ESM semantic-release plugin for Paymos API and webhook release gating: secret-hygiene scanning, 20/20 signing/webhook conformance verification, SSRF-safe server-clock skew checks, release-notes leak prevention, and atomic release metadata manifests.",
   "type": "module",
   "license": "MIT",

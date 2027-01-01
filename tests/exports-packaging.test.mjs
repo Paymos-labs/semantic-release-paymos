@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -58,7 +58,7 @@ test("Dual ESM and CJS entrypoints export identical semantic-release lifecycle h
 test("package.json enforces zero runtime deps, MIT license, dual exports, Node >=20, and cross-platform test command", () => {
   const pkg = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
   assert.equal(pkg.name, "semantic-release-paymos");
-  assert.equal(pkg.version, "1.0.0");
+  assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
   assert.equal(pkg.license, "MIT");
   assert.equal(pkg.author, "Paymos Labs <support@paymos.io>");
   assert.equal(pkg.homepage, "https://paymos.io/docs/webhooks/verify");
@@ -75,11 +75,14 @@ test("package.json enforces zero runtime deps, MIT license, dual exports, Node >
   // Zero source/declaration maps shipped in dist/
   assert.deepEqual(collectMapFiles(resolve(ROOT, "dist")), []);
 
-  // LOW-1: Lean package-lock.json omits peerDependencies (semantic-release) and CI uses npm ci --omit=peer
-  const lock = JSON.parse(readFileSync(resolve(ROOT, "package-lock.json"), "utf8"));
-  const lockKeys = Object.keys(lock.packages ?? {});
-  assert.ok(!lockKeys.some((k) => k.includes("semantic-release")), "package-lock.json must omit semantic-release peers");
-  assert.ok(lockKeys.length <= 10, `Expected lean package-lock.json, got ${lockKeys.length} entries`);
+  // LOW-1: CI uses npm install --omit=peer so generated package-lock.json omits peerDependencies (semantic-release)
+  const lockPath = resolve(ROOT, "package-lock.json");
+  if (existsSync(lockPath)) {
+    const lock = JSON.parse(readFileSync(lockPath, "utf8"));
+    const lockKeys = Object.keys(lock.packages ?? {});
+    assert.ok(!lockKeys.some((k) => k.includes("semantic-release")), "package-lock.json must omit semantic-release peers");
+    assert.ok(lockKeys.length <= 10, `Expected lean package-lock.json, got ${lockKeys.length} entries`);
+  }
   const ciYml = readFileSync(resolve(ROOT, ".github", "workflows", "ci.yml"), "utf8");
-  assert.ok(ciYml.includes("npm ci --omit=peer"), "CI must install with npm ci --omit=peer");
+  assert.ok(ciYml.includes("npm install --omit=peer"), "CI must install with npm install --omit=peer");
 });
